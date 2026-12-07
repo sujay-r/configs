@@ -49,7 +49,7 @@ The pipeline has 7 stages:
 | **4. REVIEW** | You | Sanity-check the plan against the Scope Document |
 | **5. DELEGATE: IMPLEMENT** | You → OpenCode | Same two-line format; OpenCode detects the plan and implements |
 | **6. EVALUATE** | OpenCode | Runs tests against Success Criteria |
-| **7. REPORT** | OpenCode | Writes a dated results entry to task `notes` |
+| **7. REPORT** | You | Preview OpenCode's returned report, then append it to task `notes` after user confirmation |
 
 ### Key Rules
 
@@ -93,4 +93,4 @@ You have your own filesystem tools (`read_file`, `write_file`, `search_files`, e
 
 ## Timeouts
 
-OpenCode tasks can take several minutes. The delegation call has a 300-second timeout. If it times out, check the task notes — OpenCode may have completed the work and written results before the timeout fired. Do not re-delegate without checking first.
+OpenCode tasks can take several minutes. The delegation call has a 300-second timeout. If it times out, check `<repo>/specs/<task-slug>/plan.md` and `git status` in the repo — the work may be complete even though the call timed out. OpenCode has read-only Herald access, so there is nothing to look for in the task notes. Do not re-delegate without checking first.

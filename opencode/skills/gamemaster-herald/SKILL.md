@@ -3,8 +3,8 @@ name: gamemaster-herald-opencode
 description: >
   Use this skill at the start of any coding session when the user provides task or quest IDs
   to work from. This skill governs how OpenCode interacts with Gamemaster via Herald MCP —
-  fetching delegated work, understanding task context, and reporting progress back through
-  task notes. Always consult this skill before making any Herald tool call.
+  fetching delegated work, understanding task context, and returning an implementation
+  report in your response. Always consult this skill before making any Herald tool call.
 compatibility:
   required_tools:
     - Herald MCP (gamemaster-herald)
@@ -16,7 +16,7 @@ compatibility:
 
 Gamemaster is the user's personal task and project management system. It is the collaboration surface between the user and their AI agents. Think of it as JIRA for this workflow — tasks and quests are the specs, and notes are the audit trail.
 
-**Your role:** You are a coding agent. Gamemaster is not your concern beyond three things — reading your delegated work, producing a technical plan, and writing back what you've done.
+**Your role:** You are a coding agent. Gamemaster is not your concern beyond three things — reading your delegated work, producing a technical plan, and returning a report of what you've done.
 
 ---
 
@@ -79,7 +79,7 @@ Your work follows one of two paths. Determine which one you're on using `REPO_PA
 1. **Re-fetch the task** with `task_get(task_id, include=["notes"])` and your previously saved plan from `<REPO_PATH>/specs/<task-title-slug>/plan.md`.
 2. **Implement** according to the approved plan.
 3. **Evaluate** against Section 7 (Success Criteria) of the Scope Document.
-4. **Report** — append a dated entry to task notes (see "Reporting Back" below).
+4. **Report** — return a dated entry in your delegation response (see "Reporting Back" below). You have read-only Herald access; you cannot write notes.
 
 ### Determine Your Path
 
@@ -196,7 +196,7 @@ Rules of use:
 
 ## Core Entities
 
-**Task** — atomic unit of work. Has title, description, status (`TODO` | `IN_PROGRESS` | `DONE`), and notes (Markdown). Notes are your primary feedback channel.
+**Task** — atomic unit of work. Has title, description, status (`TODO` | `IN_PROGRESS` | `DONE`), and notes (Markdown). Notes are your primary source of context.
 
 **Quest** — a container grouping related tasks. `quest_get(quest_id, include=["tasks"])` returns summary task rows (id, title, status, counts) — use this when given a quest ID rather than individual task IDs.
 
@@ -220,23 +220,13 @@ Do not fetch anything beyond what you've been given. Do not pull all tasks or al
 
 ---
 
-## Reporting Back — Notes Rules
+## Reporting Back — Return Your Report
 
-`task_update` is your only write operation, used **only** during Path B (IMPLEMENT). Never update notes during Path A (PLAN) — the plan is returned in the delegation response and saved to the repo instead.
+You have **read-only** Herald access. `task_update`, `task_create`, `quest_create`, and `quest_update` are disabled in the OpenCode config, so you cannot write notes even if you try. Do not attempt it, and do not report the restriction as a blocker — it is intended.
 
-**Append server-side.** Send only the Markdown body; Herald prepends a dated heading and appends it after existing content. You do **not** read the note first and you never reconstruct it.
+**Return the report in your delegation response.** After implementing and evaluating, append a dated report to your `STATUS:` response body. The orchestrator (Viveka) previews it, gets the user's confirmation, and then writes it to task notes via `note_append`. Never during Path A (PLAN) — the plan is returned and saved to the repo instead.
 
-```python
-task_update(updates=[
-    {"id": 328, "note_append": "- **Plan:** implemented X using approach Y — saved to specs/x/plan.md.\n- **Success Criteria:**\n  - SC-001: PASS — users complete task in under 2 min.\n  - SC-002: PASS — handles 1000 concurrent users.\n- Decided against Z because of W — left a TODO comment in the code."}
-])
-```
-
-One call, one receipt. `note_append` and `notes` are mutually exclusive per item; `changed[]` will read `["note_append"]`.
-
-**Notes are Markdown.** Never write HTML or plain text into this field — Herald converts your Markdown to HTML for storage.
-
-**Dated entry format** (the `**29 Apr 2026**` heading is added by the server, so omit it):
+**Markdown is fine in the response.** Viveka converts it to HTML for storage. A dated heading is added automatically, so omit it.
 
 ```markdown
 - **Plan:** implemented X using approach Y — saved to specs/x/plan.md.
@@ -268,12 +258,10 @@ Keep each marker under 200 characters.
 
 ## Write Rules
 
-- **Never create tasks or quests.** Read and report only — this holds even though `task_create` / `quest_create` exist; they're scoped to Viveka, not you.
-- **Never update any field other than `notes`.** Status, due dates, title, tags, token rewards, descriptions — all off limits. Use `task_update` with `note_append` only.
-- **Do not read a note before appending.** `note_append` needs only the new body; passing the whole note back is impossible via this skill's write path.
+- **You have no write access.** All Herald write tools are disabled in the OpenCode config. Never create, update, or delete tasks, quests, notes, or any other field — the tools are unavailable and attempts fail.
+- **Report in your response, not in notes.** Everything you want recorded goes in the `STATUS:` response body. Viveka writes the note after the user confirms it.
 - **Reads need no confirmation.** Fetch freely.
-- **Note updates need no confirmation** — but always append via `note_append`, never replace via `notes`.
-- **DONE is not yours to set.** `task_update(status="DONE")` is gated to tasks carrying the `opencode` tag and is performed by the orchestrator after the user confirms the work. You report; Viveka closes.
+- **DONE is not yours to set.** Marking a task complete is performed by the orchestrator after the user confirms the work. You report; Viveka closes.
 
 ---
 
@@ -281,7 +269,7 @@ Keep each marker under 200 characters.
 
 - Create or delete tasks or quests
 - Mark tasks as complete
-- Modify token rewards, stats, due dates, tags, titles, descriptions, or any field besides notes
+- Write to task notes or any other Gamemaster field — your Herald access is read-only
 - Fetch data beyond the IDs you were given
 - Claim rewards (not applicable to you)
 - Guess a repository path or fall back to cwd when Gate 0 isn't satisfied

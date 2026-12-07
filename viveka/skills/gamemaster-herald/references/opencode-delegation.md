@@ -7,7 +7,7 @@ Load this reference when the user asks to delegate coding work to OpenCode.
 ## The Pipeline
 
 ```text
-SCOPE → RESOLVE REPO → DELEGATE:PLAN → REVIEW → DELEGATE:IMPLEMENT → EVALUATE → REPORT
+SCOPE → RESOLVE REPO → DELEGATE:PLAN → REVIEW → DELEGATE:IMPLEMENT → EVALUATE → REPORT (you)
 ```
 
 ---
@@ -237,14 +237,18 @@ This happens automatically — you don't need to instruct it.
 
 ---
 
-## Stage 7 — REPORT (OpenCode)
+## Stage 7 — REPORT (You)
 
-OpenCode writes a structured dated entry into task notes with:
+OpenCode has **read-only** Herald access — `task_update`, `task_create`, `quest_create`, and `quest_update` are disabled in `~/.config/opencode/opencode.jsonc` (task 324). It cannot write notes, and it must not report that as a blocker.
+
+Instead it returns a structured dated report in its delegation response body, covering:
 
 - What was implemented and key decisions
 - Test results against success criteria (pass/fail per criterion)
 - Any deviations from the plan and why
 - Known issues or follow-up items
+
+Take that report, show it to the user verbatim as a single preview, and on explicit confirmation append it to the task notes with `note_append`. Never write before the user has seen and approved the content — the whole point of the restriction is that note writes stay inside your approval gate. If OpenCode omits the report, ask for it rather than reconstructing it yourself.
 
 ---
 
